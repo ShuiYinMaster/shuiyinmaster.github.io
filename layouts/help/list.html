@@ -1,0 +1,65 @@
+{{ define "main" }}
+{{ $tasks := slice }}
+{{ range .Site.Data.modules }}
+  {{ $guide := index $.Site.Data.help .slug }}
+  {{ if not $guide }}{{ errorf "Missing help for %s" .slug }}{{ end }}
+  {{ $tasks = $tasks | append (merge . $guide) }}
+{{ end }}
+{{ $tasks = sort $tasks "order" }}
+{{ $groups := uniq (apply $tasks "index" "." "group") }}
+<section class="page-intro help-intro">
+  <p class="eyebrow">TXTOOLS / 新手帮助</p>
+  <h1>你想用插件做什么？</h1>
+  <p>第一次用 Process Simulate（PS）？先在工程副本里<a class="text-link" href="#selectbutton">试试选焊点</a>，这个练习只改变选中状态。</p>
+  <div class="help-start">
+    <details><summary>还没安装，或找不到命令？</summary>
+      <ol>
+        <li>从 <a class="text-link" href="{{ .Site.Params.repo }}/releases/latest">GitHub 发行页</a> 下载 TxToolsInstaller.zip，完整解压，保留同目录的 offline 文件夹。</li>
+        <li>关闭 PS 2402，运行 TxToolsInstaller.exe，选择安装目录并部署。</li>
+        <li>重启 PS，打开测试工程，在 TxTools 功能区找下方的命令。缺少按钮时，到 Customize（自定义）中把已注册的命令加入工具栏。</li>
+      </ol>
+      <p>部分功能仅在新版源码中提供。请核对<a class="text-link" href="/posts/txtools-2026-12/">版本说明</a>和<a class="text-link" href="/guides/getting-started/">安装与注册步骤</a>。</p>
+    </details>
+    <details><summary>操作树、OP、视口和拾取是什么？</summary>
+      <p>操作树是按层级列出工序和点位的列表。OP 指其中的操作，展开它就能查看下级点位。视口是显示三维模型的画面。</p>
+      <p>“拾取”就是先点插件里的选取框，再去树或三维画面中点对象。看到名称出现在框里，说明已选中。多选时可按 Esc 结束拾取。</p>
+    </details>
+  </div>
+</section>
+<div id="help-center">
+  <div class="library-toolbar" hidden>
+    <label class="search-box"><span>⌕</span><input type="search" placeholder="试试 Excel、地脚图、录像…" aria-label="搜索任务、命令或插件"></label>
+    <span role="status"></span>
+  </div>
+  <div class="help-layout">
+    <nav aria-label="按任务浏览">{{ range $i, $group := $groups }}<a href="#group-{{ $i }}">{{ $group }}</a>{{ end }}</nav>
+    <div>
+      {{ range $i, $group := $groups }}
+      <section id="group-{{ $i }}">
+        <h2>{{ $group }}</h2>
+        {{ range where $tasks "group" $group }}
+        <details id="{{ .slug }}" data-module="{{ .module }} {{ .title }} {{ $group }}">
+          <summary><strong>{{ .task }}</strong><span>{{ .command }}</span></summary>
+          <div class="help-body">
+            <p><b>先准备</b>　{{ .prep }}</p>
+            <ol>{{ range .steps }}<li>{{ . }}</li>{{ end }}</ol>
+            <p><b>核对结果</b>　{{ .result }}</p>
+            {{ if eq .slug "weldannotator" }}
+            <div class="help-images">
+              {{ range $file, $label := dict "select-operation" "在 PS 中选取操作" "excel-result" "在 Excel 中核对编号" }}
+                <a href="/images/weldannotator/{{ $file }}.png"><img loading="lazy" src="/images/weldannotator/{{ $file }}.png" alt="{{ $label }}">{{ $label }} ↗</a>
+              {{ end }}
+            </div>
+            {{ end }}
+            <p class="help-tip">{{ .tip }}</p>
+            <a class="text-link" href="/plugins/{{ .slug }}/">{{ .module }} 详细说明 →</a>
+          </div>
+        </details>
+        {{ end }}
+      </section>
+      {{ end }}
+      <div class="empty-state" hidden><p>没有找到相关任务，试试“焊点”或“导出”。</p><button class="button button-secondary">显示全部任务</button></div>
+    </div>
+  </div>
+</div>
+{{ end }}

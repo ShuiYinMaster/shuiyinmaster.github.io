@@ -51,8 +51,8 @@ summaryLength = 40
     url = "/project/"
     weight = 1
   [[menu.main]]
-    name = "快速开始"
-    url = "/guides/getting-started/"
+    name = "新手帮助"
+    url = "/help/"
     weight = 2
   [[menu.main]]
     name = "插件文档"
