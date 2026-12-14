@@ -1,0 +1,27 @@
+<h1 class="post__title">{{ .command }}</h1>
+<section class="usage" id="usage">
+  <p class="usage-path"><b>入口</b>　
+    {{ if eq .command "McpBridge" }}外部 MCP 客户端 → stdio
+    {{ else if eq .command "资源导入（PD）" }}Process Designer → 资源导入
+    {{ else }}Process Simulate → TxTools → {{ .command }}{{ end }}
+  </p>
+  <p><b>准备</b>　{{ .prep }}</p>
+  <h2>使用步骤</h2>
+  <ol>
+    {{ range $i, $step := .steps }}
+    <li><strong>{{ .title }}</strong><p>{{ .body }}</p>
+      {{ with $.images }}
+        {{ with index . (string (add $i 1)) }}
+          <a class="step-image" href="/images/weldannotator/{{ index . 0 }}.png">
+            <img loading="lazy" src="/images/weldannotator/{{ index . 0 }}.png" alt="{{ index . 1 }}">{{ index . 1 }} · 查看大图 ↗
+          </a>
+        {{ end }}
+      {{ end }}
+    </li>
+    {{ end }}
+  </ol>
+  <p><b>完成后</b>　{{ .result }}</p>
+  <p class="usage-tip">{{ .tip }}</p>
+  <a class="text-link" href="/help/">← 查看其他插件</a>
+</section>
+<h2 id="reference">详细说明</h2>

@@ -14,7 +14,7 @@ Windows 上的 Process Simulate 2402 使用 .NET Framework 4.8 和 x64 插件。
 
 各发行版包含的命令与修复见对应发行说明。Process Designer 的 eMServer 环境和手动注册步骤见 [导入插件说明](/plugins/processdesigner/#注册)。
 
-安装后，打开工程跟着[第一次练习选焊点](/help/#selectbutton)，或[按任务查找其他命令](/help/)。
+安装后，打开工程跟着[第一次练习选焊点](/plugins/selectbutton/)，或[查看其他插件的使用步骤](/help/)。
 
 ## 源码构建与手动注册
 

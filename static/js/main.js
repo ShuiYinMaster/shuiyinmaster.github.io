@@ -36,7 +36,7 @@ if (helpCenter) {
   const empty = helpCenter.querySelector('.empty-state');
   const groups = [...helpCenter.querySelectorAll('section')];
   const links = helpCenter.querySelectorAll('nav a');
-  const tasks = [...helpCenter.querySelectorAll('details')].map(item => ({
+  const tasks = [...helpCenter.querySelectorAll('.guide-entry')].map(item => ({
     item, keywords: (item.dataset.module + ' ' + item.textContent).toLowerCase()
   }));
   function showTasks() {
@@ -47,18 +47,14 @@ if (helpCenter) {
       if (!item.hidden) count++;
     }
     groups.forEach((group, i) => {
-      links[i].hidden = group.hidden = !group.querySelector('details:not([hidden])');
+      links[i].hidden = group.hidden = !group.querySelector('.guide-entry:not([hidden])');
     });
-    toolbar.querySelector('[role=status]').textContent = count + ' 个任务';
+    toolbar.querySelector('[role=status]').textContent = count + ' 个插件';
     empty.hidden = count !== 0;
   }
   function revealTask() {
     const item = document.getElementById(location.hash.slice(1));
-    if (!item?.matches('#help-center details')) return;
-    search.value = '';
-    showTasks();
-    item.open = true;
-    item.scrollIntoView();
+    if (item?.matches('#help-center .guide-entry')) location.replace(item.href);
   }
   toolbar.hidden = false;
   search.addEventListener('input', showTasks);
@@ -68,9 +64,6 @@ if (helpCenter) {
     search.focus();
   });
   window.addEventListener('hashchange', revealTask);
-  document.querySelector('.help-intro a[href="#selectbutton"]').addEventListener('click', () => {
-    if (location.hash === '#selectbutton') revealTask();
-  });
   showTasks();
   revealTask();
 }

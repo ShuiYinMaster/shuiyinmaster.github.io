@@ -51,7 +51,7 @@ summaryLength = 40
     url = "/project/"
     weight = 1
   [[menu.main]]
-    name = "新手帮助"
+    name = "使用步骤"
     url = "/help/"
     weight = 2
   [[menu.main]]
