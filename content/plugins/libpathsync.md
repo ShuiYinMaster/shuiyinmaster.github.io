@@ -3,9 +3,9 @@ title: "LibPathSync"
 summary: "PS 库目录配置同步"
 category: "运行与界面"
 module: "LibPathSync"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/LibPathSync/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/LibPathSync/README.md"
 ---
 
 Synchronize Process Simulate resource-dialog folders with the system library root or the selected component directory.
@@ -14,8 +14,8 @@ Synchronize Process Simulate resource-dialog folders with the system library roo
 
 ## 命令
 
-- `.路径同步`：将所有目标目录同步为 `System Root Path`。
-- `.同步到所选组件`：将所有目标目录同步为当前选中组件的库存储目录。
+- `库根同步`：将所有目标目录同步为 `System Root Path`。
+- `组件目录同步`：将所有目标目录同步为当前选中组件的库存储目录。
 
 ## 同步目标
 
@@ -25,12 +25,12 @@ Synchronize Process Simulate resource-dialog folders with the system library roo
 - `Insert Component` 的 `GET_COMPONENT_DIALOG_LAST_FOLDER`
 - `Import Mfgs` 的 `LastBrowsedDirectory`
 
-`.路径同步` 的源为 `Software\TECNOMATIX\TUNE\NewAssembler\Options\EMS` 下的 `System Root Path`。
+`库根同步` 的源为 `Software\TECNOMATIX\TUNE\NewAssembler\Options\EMS` 下的 `System Root Path`。
 
 ## 使用说明
 
-1. 需要按系统库根同步时，直接执行 `.路径同步`。
-2. 需要按某个组件所在库目录同步时，先在 PS 树或视图中选中组件，再执行 `.同步到所选组件`。
+1. 需要按系统库根同步时，直接执行 `库根同步`。
+2. 需要按某个组件所在库目录同步时，先在 PS 树或视图中选中组件，再执行 `组件目录同步`。
 3. 操作完成后，消息框会回读并显示各目标键的实际值。
 
 ## 注意事项
@@ -46,12 +46,9 @@ Synchronize Process Simulate resource-dialog folders with the system library roo
 - `SyncLibPathCommand.cs`：同步到 System Root。
 - `SyncToSelectedComponentCommand.cs`：同步到所选组件。
 
-## 2026-10-07 更新与源码核对
+## 界面与构建
 
-核对系统库根与所选组件目录的同步入口。本次该模块业务源码未修改；同步会写入当前 Windows 用户的 PS 注册表配置，使用前确认目标目录。
-
-本模块随 `TxTools.csproj` 构建。环境、注册方式和本次完整更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
-
+本模块随 `TxTools.csproj` 构建。环境与注册方式见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)。
 
 ## 撤销与恢复（2026-10-07）
 

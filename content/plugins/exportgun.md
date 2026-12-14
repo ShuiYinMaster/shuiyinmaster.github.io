@@ -3,9 +3,9 @@ title: "ExportGun"
 summary: "焊枪、焊点坐标与 CATIA / Excel 导出"
 category: "跨环境与交付"
 module: "ExportGun"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/ExportGun/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/ExportGun/README.md"
 ---
 
 Export weld guns and weld-point clouds from Process Simulate to CATIA, with TCP and reference-frame options.
@@ -14,7 +14,7 @@ Export weld guns and weld-point clouds from Process Simulate to CATIA, with TCP 
 
 ## 命令
 
-- `.导插枪`
+- `插枪与焊点导出`
 
 ## 功能
 
@@ -26,7 +26,7 @@ Export weld guns and weld-point clouds from Process Simulate to CATIA, with TCP 
 
 ## 基本用法
 
-1. 启动 `.导插枪`。
+1. 启动 `插枪与焊点导出`。
 2. 在 PS 中选择目标 Component/Frame，确认参考坐标系。
 3. 按需启用 MFG 名称、自定义数模、TCP 导出和 TCP 原点选项。
 4. 设置 CATIA 产品/输出信息，执行导出并检查结果。
@@ -43,14 +43,13 @@ Export weld guns and weld-point clouds from Process Simulate to CATIA, with TCP 
 - `ExportGunForm.cs`：设备、坐标、点云和输出选项界面。
 - 其余导出辅助类负责 PS 对象读取、CATIA 写出及数据转换。
 
-## 2026-10-07 更新与源码核对
+## 界面与构建
 
-导插枪窗口接入 `PickAwareTxForm`，TCP 与参考坐标系下拉控件接入 `PickFocus`。拾取中按 Esc 保留已选值并退出，重新进入控件可继续拾取。CATIA 写出和坐标转换流程沿用现有实现。
+“插枪与焊点导出”窗口接入 `PickAwareTxForm`，TCP 与参考坐标系下拉控件接入 `PickFocus`。拾取中按 Esc 保留已选值并退出，重新进入控件可继续拾取。CATIA 写出和坐标转换流程沿用现有实现。
 
-本模块随 `TxTools.csproj` 构建。环境、注册方式和本次完整更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
+本模块随 `TxTools.csproj` 构建。环境与注册方式见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)。
 
-公共拾取实现位于 `SRC/PickFocus.cs` 和 `SRC/PickAwareTxForm.cs`；回归工程为 `Tests/PickFocus/PickFocus.csproj`。测试使用 SDK 控件替身和真实 WinForms 焦点/键盘消息，仍需在 PS 内确认实际拾取效果。
-
+公共拾取实现位于 `SRC/PickFocus.cs` 和 `SRC/PickAwareTxForm.cs`；焦点回归位于独立测试目录。测试使用 SDK 控件替身和真实 WinForms 焦点/键盘消息，仍需在 PS 内确认实际拾取效果。
 
 ## 撤销与恢复（2026-10-07）
 

@@ -3,9 +3,9 @@ title: "SnakeGame"
 summary: "场景贪吃蛇演示"
 category: "演示"
 module: "SnakeGame"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/SnakeGame/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/SnakeGame/README.md"
 ---
 
 A grid-based snake game that creates and moves scene geometry inside Process Simulate.
@@ -23,7 +23,7 @@ A grid-based snake game that creates and moves scene geometry inside Process Sim
 
 ## 玩法
 
-1. 打开一个 PS study，点击 Ribbon 上的「贪吃蛇小游戏」。
+1. 打开一个 PS study，点击 Ribbon 上的「贪吃蛇」。
 2. 点「开始 / 重开」：场景原点生成蛇头，随机位置生成食物。
 3. 方向键 / WASD 控制方向，空格暂停。
 4. 吃到食物：长度 +1，速度按分数阶梯式提升。
@@ -99,12 +99,9 @@ root.CheckCollisions = true;   // 游戏结束/清除时恢复原值
 
 调试时看窗体内的日志区（黑底文本框），所有失败路径都会打印具体异常信息，按 SHUIYIN 一贯的"跑起来看日志再改"节奏即可。
 
-## 2026-10-07 更新与源码核对
+## 界面与构建
 
-核对游戏命令、键盘控制、几何清理及参数说明。本次该模块业务源码未修改；游戏会创建场景几何与干涉对，结束后可用窗口的清理功能移除。
-
-本模块随 `TxTools.csproj` 构建。环境、注册方式和本次完整更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
-
+本模块随 `TxTools.csproj` 构建。环境与注册方式见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)。
 
 ## 撤销与恢复（2026-10-07）
 

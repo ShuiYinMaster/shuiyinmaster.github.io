@@ -3,18 +3,16 @@ title: "DeviceZAligner"
 summary: "设备 Z 向落地对齐；最低点算法需实机核验"
 category: "几何与布局"
 module: "DeviceZAligner"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/DeviceZAligner/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/DeviceZAligner/README.md"
 ---
 
 Experimental device floor-alignment module for Process Simulate. The standalone plugin has a known unresolved runtime issue; see the status below.
 
-源码核对日期：2026-10-07。
-
 ## 当前状态
 
-原有 README 将此独立插件标记为“目前无法正常运行”。本次同步未修改该模块业务源码，也未完成 PS 实机修复验证，因此保留此状态，不将编译成功视为功能已修复。
+独立插件存在未解决的运行问题，不能把编译成功视为功能已修复。最低点检测和对齐结果需要目标宿主验收。
 
 ## 命令与预期功能
 
@@ -27,8 +25,7 @@ Experimental device floor-alignment module for Process Simulate. The standalone 
 
 `DeviceZAligner.cs` 包含命令、窗体、设备信息和对齐逻辑。TxAgent 的 `align_devices_z` 使用独立的 `Agent/Ps/DeviceZAlignService.cs`；不能用该工具的行为推断本窗口已经修复。
 
-编译环境与总更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
-
+编译环境与总更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)。
 
 ## 撤销与恢复（2026-10-07）
 

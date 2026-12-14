@@ -28,6 +28,13 @@
     "summary": "X 枪运动学、TCPF、姿态与焊钳定义"
   },
   {
+    "module": "LinkageKinematics",
+    "slug": "linkagekinematics",
+    "title": "LinkageKinematics",
+    "category": "机器人与路径",
+    "summary": "连杆运动学工作台，绘制平面机构草图、预览运动并生成 PS 关节和从动公式"
+  },
+  {
     "category": "焊点与工艺",
     "title": "WeldSpotAllocator",
     "module": "WeldSpotAllocator",
@@ -39,7 +46,7 @@
     "title": "WeldSpotGrouper",
     "module": "WeldSpotGrouper",
     "slug": "weldspotgrouper",
-    "summary": "按绑定零件归组，创建操作并迁移焊点"
+    "summary": "焊点分序：按零件层级或实例组合预览工序并分配焊点"
   },
   {
     "category": "焊点与工艺",
@@ -47,6 +54,13 @@
     "module": "WeldPointMatrix",
     "slug": "weldpointmatrix",
     "summary": "多操作点位矩阵、新增与移动点位"
+  },
+  {
+    "module": "WeldPointImporter",
+    "slug": "weldpointimporter",
+    "title": "WeldPointImporter",
+    "category": "焊点与工艺",
+    "summary": "焊点导入，从 CATIA、3DXML、BiW 或点表取点，预览坐标、筛查重复点并创建焊接操作"
   },
   {
     "category": "焊点与工艺",
@@ -61,14 +75,14 @@
     "title": "LineToSolid",
     "module": "LineToSolid",
     "slug": "linetosolid",
-    "summary": "曲线生成矩形或圆形截面实体"
+    "summary": "在视口绘制路径或拾取曲线，预览并生成线槽和水管"
   },
   {
     "category": "几何与布局",
     "title": "AutoFance",
     "module": "AutoFance",
     "slug": "autofance",
-    "summary": "沿基线生成网片、立柱和可选底板"
+    "summary": "从视口绘制、场景基线或 DXF 生成围栏，支持编辑已有网片、立柱和安全门"
   },
   {
     "category": "几何与布局",
@@ -89,7 +103,15 @@
     "title": "ExportByColor",
     "module": "ExportByColor",
     "slug": "exportbycolor",
-    "summary": "按颜色拆分几何，导出 CGR 与网格"
+    "summary": "直出 CATIA 3DXML 装配，或按颜色导出 CGR 和网格"
+  },
+  {
+    "module": "FootingPlanExport",
+    "slug": "footingplanexport",
+    "title": "FootingPlanExport",
+    "category": "跨环境与交付",
+    "summary": "截面导出与地脚图绘制，按世界 Z 标高提取轮廓并保存为 DXF",
+    "intro": "## 导出地脚图\n\n1. 在 PS 中显示需要出图的设备，打开「截面导出」。命令按可见场景取截面，无需逐台选择设备。\n2. 输入相对世界 Z=0 的截面高度，单位为毫米。默认值为 +3，先确认该高度穿过设备底座。\n3. 点击导出，待转换完成后选择 DXF 保存位置。取消保存后，可再次点击导出选择路径。\n4. 在 CAD 中按毫米、1∶1 检查轮廓和孔位。若结果缺少设备，先核对可见性和截面高度。\n\n## 截面生成与转换细节\n\n以下为主分支实现。中间 JT 的无弹窗写入在 v3.0.11 之后加入，最终 DXF 仍需选择保存位置。"
   },
   {
     "category": "跨环境与交付",
@@ -103,7 +125,22 @@
     "title": "CatiaPartTree",
     "module": "CatiaPartTree",
     "slug": "catiaparttree",
-    "summary": "读取 CATIA 产品树，在 PS 建树并归类"
+    "summary": "零件导入：从 CATIA 或 PS 结构双树预览、建树并归类"
+  },
+  {
+    "module": "ResourceImporter",
+    "slug": "resourceimporter",
+    "title": "ResourceImporter",
+    "category": "跨环境与交付",
+    "summary": "PS 离线工程批量导入 CAD 资源，转换 JT、STEP、3DXML 等模型并生成 COJT 实例",
+    "intro": "> **版本提示**　直接将模型拖到 PS 主窗口是主分支新增功能。使用 v3.0.11 时，请先打开「资源导入」，通过「添加文件」或左侧列表导入。"
+  },
+  {
+    "module": "ProcessDesigner",
+    "slug": "processdesigner",
+    "title": "ProcessDesigner",
+    "category": "跨环境与交付",
+    "summary": "Process Designer 2402 导入零件、资源和 MFG 焊点，核对 eMServer 工程入库结果"
   },
   {
     "category": "AI 与配方",
@@ -124,7 +161,7 @@
     "title": "AutoRecorder",
     "module": "AutoRecorder",
     "slug": "autorecorder",
-    "summary": "仿真自动录屏"
+    "summary": "批量仿真录像、镜头时间轴、整段预演和镜头预设"
   },
   {
     "category": "运行与界面",
@@ -159,6 +196,6 @@
     "title": "MechArena",
     "module": "MechArena",
     "slug": "mecharena",
-    "summary": "机械对战演示"
+    "summary": "在 PS 主视口进行第一人称机器人对战或产线漫游"
   }
 ]

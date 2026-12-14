@@ -1,156 +1,47 @@
 ---
 title: "LineToSolid"
-summary: "曲线生成矩形或圆形截面实体"
+summary: "在视口绘制路径或拾取曲线，预览并生成线槽和水管"
 category: "几何与布局"
 module: "LineToSolid"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/LineToSolid/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/LineToSolid/README.md"
 ---
 
-Create rectangular or circular solids from line, polyline and arc features in Process Simulate.
+在 Process Simulate 三维视口绘制路线，或拾取已有曲线。可生成线槽、水管，或沿同一路线同时生成两者。
 
-以场景中已有的曲线特征（**TxPolylineFeature / TxLineFeature / TxArcFeature**）为基线，按用户指定的截面参数（矩形宽×高 / 圆形直径）为每个直线段生成一个独立的长方体或圆柱体。几何体的长度方向自动与所在段方向对齐。
+## 绘制与生成
 
-## 功能特性
+1. 在 **交互绘制** 页通过原生坐标框选择空白处落点的参考标高，默认世界 Z = 0。点 **开始绘制** 后在三维视口左键落点。方向可选自由、90° 正交或 45° 转向。45° 转向以首段的世界 XY 轴、后续段的上一段朝向为参考。
+2. 需要水平路线时，设定 **固定路线 Z（mm）** 的数值并勾选。设为 0 会把当前草稿、后续落点和拖动限制在世界 Z = 0，吸附仍提供 XY 位置。固定值作用于路线节点，实体离地高度在截面参数中设置。
+3. 可撤销末点、闭合路径，或按 **Esc** 断开另起。双击或点击 **完成绘制** 确认草稿。已有曲线通过 **拾取曲线** 页的原生多选框添加，曲线采样弦高默认 0.5 mm。
+4. 在 **生成内容** 中选择线槽、水管或同路生成。线槽默认宽 400 mm、高 200 mm，底面离路线 200 mm，颜色为橙色，可用颜色选择器设置。转角的相邻段共享斜接截面，避免直段延伸造成尖角和多余重叠。
+5. 水管默认直径 30 mm、三根、中心间距 50 mm，按路线方向的侧向顺序使用红、绿、蓝。同色贯穿对应管道的直段和圆弧弯头。默认管底贴路线标高并启用平滑过渡，拐弯半径为 0 时按相邻段长度自动选择。
+6. 同路生成时共用基线，按世界 Z 方向上下布置。水管需位于线槽宽度和底面以下的空间内。纯竖直段可通过两条单独路线布置。
 
-- **多特征并列独立处理**：可一次添加多个曲线特征（包括独立的圈圈、线段、折线、圆弧），每个特征按自己的内部顺序产生段，**不做跨特征拼接**
-- 自动识别 3 种特征类型：
-  - **Polyline**：按节点拆为多段
-  - **Line**：1 段
-  - **Arc**：按"最大弦高"自适应细分为多段直线段（弦高越小，越接近真圆弧）
-- 截面：**矩形（宽×高）** 或 **圆形（直径）**
-- **长度方向 = 段方向**（无需用户选择，几何体局部 Z 轴对齐段方向）
-- 每段一个独立零件，中心 = 段中点
-- 整批生成包裹在 UndoScope 中，支持 Ctrl+Z 撤销
+实体按类型放入资源下的「线槽」和「水管」分组。水管直段和弯头归入同一个水管组。
 
-## 文件结构
+预览与生成使用同一套路径几何。长路线使用中心线预览。
 
-```
-LineToSolid/
-├── LineToSolidCommand.cs   入口命令（TxButtonCommand）
-├── LineToSolidForm.cs      主窗体（TxForm + TxToolStrip + 卡片 + 日志）
-├── PolylineReader.cs       多特征识别 + 段提取 + 圆弧离散
-├── GeometryBuilder.cs      几何体创建与姿态对齐
-└── README.md
-```
+## 精确编辑与保存
 
-## 使用流程
+在 **已有线槽、水管** 原生单选框拾取生成的资源、分组或所属实体，点击 **载入编辑**。同路资源可通过 **编辑对象** 在线槽和水管之间切换，分别调整路线和参数。切换会保留各自尚未应用的草稿。拾取水管分组或实体时会直接打开水管路线。视口只显示当前对象的编辑手柄，鼠标经过线段时可查看段长。
 
-1. 在 PS 中选中一个或多个曲线特征（Polyline / Line / Arc 都行）
-2. 菜单 → TxTools → LineToSolid，打开窗体
-3. 工具条点 **[从选择添加]**，特征会进入列表
-4. 可以反复选中其他特征 → **[从选择添加]** 累加；点 **[清空列表]** 清空
-5. 在"截面参数"卡片中：
-   - 选择截面类型（矩形 / 圆形）
-   - 输入尺寸（mm）
-   - 如果列表里有圆弧，调整"圆弧最大弦高（mm）"控制细分密度（默认 0.5）
-6. 点 **[生成几何体]**
-7. 不满意可在 PS 中按 Ctrl+Z
+- 拖动节点可移动拐点，拖动线段可同步移动两端。勾选 **整体平移当前路线** 后，拖动会移动当前对象的全部路线。
+- 点选节点或线段，在同一窗口输入节点或段中点的世界 XYZ。选中线段后可精确修改段长，更新时保留起点和方向。
+- 选中线段可插入中点，选中多余节点可删除。**撤销编辑**可撤回已完成的操作，Esc 可取消当前拖动。
+- 点选水平直角节点，输入两侧退距并点 **45° 倒角**，可将原直角改为中间一段斜线及两个 45° 转角。
+- 编辑时可暂时隐藏当前对象的原实体，另一类对象保持原有显示状态。截面、颜色和离地高度可在右侧调整。
 
-## 圆弧细分原理
+点击 **原位更新线槽** 或 **原位更新水管** 应用当前对象的草稿。插件确认建模范围指向原资源后，在同一资源下重建该类型实体。原资源已失效或建模范围切换失败时，更新会停止。支持在当前 PS 工程中 Ctrl+Z 撤销。**清理上次生成**处理本窗口创建的最近一批对象。
 
-设圆弧半径为 r，最大允许弦高为 s（用户输入），则每段所张的圆心角为：
+线槽和水管的路径按资源局部坐标分别保存。旧版同路资源载入时会从共用基线建立两份独立路线，并在首次更新时保存为分开记录。缺少路径属性的资源可用原始基线重新生成。新建参数在生成或关闭窗口时保存到 `%LOCALAPPDATA%\TxTools\LineToSolid\settings.json`。
 
-```
-θ = 2 · arccos(1 - s/r)
-```
+## 实现
 
-总扫掠角 / θ 向上取整得到段数 n，然后在圆弧平面内等分插值生成 n+1 个点、n 个直线段。
+- `RouteLayout.cs` 计算斜接截面、平行管路和三维相切弯头。
+- `GeometryBuilder.cs` 使用 PS SDK 拉伸线槽截面、创建圆柱并沿圆弧扫掠弯头。场景写入通过 `SceneUndoScope` 分组。
+- `GeometryPreview.cs` 使用相同几何计划绘制三维预览。
+- `RouteDesign.cs` 保存资源局部坐标、版本、参数和实体归属。
 
-平面基底构造：
-- 法线 normal 优先用特征自带的 Normal/Axis；缺失时用 `cross(start-center, end-center)` 推断
-- 平面内基底：`e1 = normalize(start - center)`，`e2 = normalize(cross(normal, e1))`
-- 圆弧上点：`p(t) = center + r·cos(sweep·t)·e1 + r·sin(sweep·t)·e2`，t ∈ [0, 1]
-
-## 姿态对齐原理
-
-对每个段 `seg`：
-- 段方向 `dir = normalize(End - Start)` → 作为局部 Z 轴
-- 取辅助轴 `aux`：当 `|dir · worldZ| > 0.99` 时用 `worldX`，否则用 `worldZ`
-- 局部 X = `normalize(aux × dir)`，局部 Y = `normalize(dir × localX)`
-- 平移 = 段中点
-- 组装 4×4 齐次矩阵 → 构造 `TxTransformation` → 赋给几何体 `AbsoluteLocation`
-
-矩形/圆形截面对绕长度轴的旋转不敏感（圆完全对称，矩形 180° 周期），所以 X/Y 的具体朝向不需要参数化。
-
-## 编译配置
-
-- 目标框架：与 PS 2402 SDK 匹配（通常 .NET Framework 4.7.2 / 4.8）
-- 引用程序集：
-  - `Tecnomatix.Engineering.dll`
-  - `Tecnomatix.Engineering.Ui.dll`
-  - `System.Windows.Forms`
-- 输出：DLL，放入 PS 插件目录后由 PS 加载
-
-## 编译时必看的几个 TODO
-
-代码遵循"未验证就不写死"的既有约定，所有不确定 API 都用反射 + try/catch 多路径回退：
-
-### 1. 多段线顶点属性名（PolylineReader）
-
-按 `Vertices → Points → ControlPoints → GetVertices() → GetPoints()` 顺序探测。首次运行时看日志判断哪条路径生效，再固化。
-
-### 2. 圆弧特征属性名（PolylineReader）
-
-按以下候选名探测：
-- 圆心：`Center`
-- 半径：`Radius`
-- 起止：`StartPoint`/`Start`、`EndPoint`/`End`
-- 法线：`Normal`/`Axis`
-- 扫掠角：`TotalAngle`/`Angle`/`SweepAngle`
-
-PS 2402 的 `TxArcFeature` 实际属性需要在 IntelliSense 中确认；首次运行看日志即可锁定。
-
-### 3. 几何体创建 API（GeometryBuilder）
-
-两条主路径回退：
-- `TxApplication.ActiveDocument.PolyhedronOperations.CreateBox / CreateCylinder`
-- `TxApplication.ActiveDocument.PhysicalOperations.CreateBox / CreateCylinder`
-
-配合数据类：
-- `TxBoxCreationData`（属性 Name / SizeX / SizeY / SizeZ）
-- `TxCylinderCreationData`（属性 Name / Radius / Height）
-
-**强烈建议**：编译第一次失败时根据 IntelliSense 锁定 PS 2402 的实际类型名与方法签名，把 `GeometryBuilder` 中 dynamic 路径替换成强类型调用，以提升性能与可读性。
-
-### 4. UndoManager 接口
-
-`SceneUndoScope` 使用 PS 2402 的 `StartTransaction()` / `EndTransaction()`，并绑定原文档和管理器。无法开启事务则停止写入；不清空历史。
-
-### 5. LineToSolidCommand 的 GUID
-
-`LineToSolidCommand.cs` 顶部 `[Guid("...")]` 是占位字符串（且包含非法字符），**必须用 VS Tools → Create GUID 重新生成**替换。
-
-## 与既有 TxTools 的一致性
-
-- 卡片化 GroupBox + FlowLayout/TableLayout
-- `SystemFonts.DefaultFont` 统一字号
-- `FlatStyle.Flat` 按钮（`TxToolStrip` 默认就是 Flat）
-- 顶部 `TxToolStrip` 工具条
-- 底部可折叠日志面板
-- UndoScope 包裹整批操作，Ctrl+Z 撤销场景批次；不提供自动回滚
-
-## 已知限制 / 后续可扩展
-
-- 不支持跨特征拼接（按确认范围"独立处理"）
-- 圆弧法线在父变换下未做严格旋转重映射；若特征本身已经在世界坐标系下表达则无影响
-- 截面恒定，不支持沿段变截面
-- 圆弧只支持平面圆弧；如果是螺旋线一类的特征，需要扩展 PolylineReader
-- 后续可加"颜色选择"下拉给生成的零件着色
-- 后续可加"段过短跳过阈值"暴露到 UI（当前固定 1e-6）
-
-## 2026-10-07 更新与源码核对
-
-曲线转实体窗口接入 `PickAwareTxForm`。曲线列表拾取中按 Esc 保留已选特征并退出拾取；截面、圆弧细分及几何构建流程沿用现有实现。
-
-本模块随 `TxTools.csproj` 构建。环境、注册方式和本次完整更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
-
-公共拾取实现位于 `SRC/PickFocus.cs` 和 `SRC/PickAwareTxForm.cs`；回归工程为 `Tests/PickFocus/PickFocus.csproj`。测试使用 SDK 控件替身和真实 WinForms 焦点/键盘消息，仍需在 PS 内确认实际拾取效果。
-
-
-## 撤销与恢复（2026-10-07）
-
-整批几何生成使用 SceneUndoScope，创建/设置失败的空容器会尝试清理；部分成功仍需在当前 PS 工程按 Ctrl+Z 撤销。源码没有独立的“撤销上次”按钮。
-
-详见 [统一撤销与恢复说明](/guides/undo-safety/)。
+本模块随 `TxTools.csproj` 构建，环境与注册方式见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)。

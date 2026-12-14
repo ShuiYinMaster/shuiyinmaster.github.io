@@ -1,37 +1,36 @@
 ---
 title: "撤销与恢复"
-date: 2026-11-08
+date: 2026-12-14
 ---
-
-本说明对应 2026-10-07 开始的撤销逻辑审查与修复，覆盖总 README 中列出的 23 个模块。修复基于本机 Process Simulate 2402 SDK（`Tecnomatix.Engineering` 2402.9.0.1092）和实际源码，真实工程中的 Undo/Redo 行为仍需按下文验收。
+本文说明场景事务和外部状态的恢复边界。SDK 目标为 Process Simulate 2402；真实工程中的 Undo/Redo 行为须在目标宿主验收。
 
 ## 场景事务的实际能力
 
 SDK 的 `TxUndoTransactionManager` 提供无参 `StartTransaction()`、`EndTransaction()` 和 `ClearAllTransactions()`。其中 `ClearAllTransactions()` 会清除历史，不能用作失败回滚。本项目没有调用它，也不使用不存在的 `AbortTransaction`、`CommitTransaction` 或 `TxDocument.Save()`。
 
-公共 [SceneUndoScope](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/SRC/SceneUndoScope.cs) 将同一工具批次支持撤销的场景变更分组。嵌套工具共用外层事务；开始失败阻止写入，结束时使用原工程的管理器。结束失败明确报告错误，并阻止该文档继续执行相关写操作，直到重新打开工程。长任务放行 UI 消息后检查活动工程，避免继续写入已切走的工程。
+公共 [SceneUndoScope](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/SRC/SceneUndoScope.cs) 将同一工具批次支持撤销的场景变更分组。嵌套工具共用外层事务；开始失败阻止写入，结束时使用原工程的管理器。结束失败明确报告错误，并阻止该文档继续执行相关写操作，直到重新打开工程。长任务放行 UI 消息后检查活动工程，避免继续写入已切走的工程。
 
 结束事务不会自动恢复模型。工具失败时先查看日志和工程状态；**如已产生部分场景变更，在目标 PS 工程的图形窗口按 Ctrl+Z**。输入框可能先撤销文本，远程 MCP 工具的历史属于目标 PDPS 实例。不要在没有变更的情况下盲目撤销，避免撤销前一项用户操作。
 
 事务保证调用配对和错误报告，不能保证所有 SDK 成员都受宿主历史管理，也不覆盖任意 C#/Python 脚本的文件、网络或外部应用副作用。
 
-## 逐项修复清单
+## 事务与恢复行为
 
-| 审查项 | 修复及恢复方式 | 主要源码 |
+| 场景边界 | 实现与恢复方式 | 主要源码 |
 |---|---|---|
-| F01：围栏撤回可能删除既有建模资源 | 按对象 ID 清理生成物；复用容器不登记所有权；新容器和分组仅在空时删除，后加用户内容会保留 | [SceneCreationBatch](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/SRC/SceneCreationBatch.cs)、[FenceBuilderForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/AutoFance/FenceBuilderForm.cs) |
-| F02：五个写入层调用无效的事务接口 | 焊点分配、分组、CATIA 建树、结构和焊点重建统一使用真实 Start/End；部分失败结束分组并报告，需手动撤销 | [SpotWriter](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/WeldSpotAllocator/Ps/SpotWriter.cs)、[GroupWriter](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/WeldSpotGrouper/Ps/GroupWriter.cs)、[CatiaPartTreeService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CatiaPartTree/Ps/CatiaPartTreeService.cs)、[StructureIO](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CrossEnvIO/Core/StructureIO.cs)、[WeldPointIO](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CrossEnvIO/Core/WeldPointIO.cs) |
-| F03：Agent 写工具使用无效文档级事务 | C#、批处理和设备对齐改为公共场景事务，不再无事务继续执行或把空调用当成功 | [PsBridge](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/Ps/PsBridge.cs)、[BatchTools](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/Tools/BatchTools.cs)、[DeviceZAlignService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/Ps/DeviceZAlignService.cs) |
-| F04：焊钳重建先按名称删除已有机构 | 创建的关节/Link 带 `TxTools.RprrOwner=RPRR-v1`；重建仅清理已标记关节；同名未标记机构、用户关节引用工具 Link 时停止。生成、TCPF 和定义处于同一外层批次；部分失败需 Ctrl+Z | [RprrBuilder](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/WeldGunDefiner/Core/Rprrbuilder.cs)、[WeldGunService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/WeldGunDefiner/Core/WeldGunService.cs)、[WeldGunWizardForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/WeldGunDefiner/UI/WeldGunWizardForm.cs) |
-| F05：没有实际保存也报告恢复点成功 | 独立模式用 `SaveDataToFile(..., AllAttributes)` 导出唯一 `.psz`，存在且非空才报告成功；连接模式指向平台版本管理 | [StudySnapshot](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/SRC/StudySnapshot.cs)、[PsAgentHost](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/Core/Harness/PsAgentHost.cs) |
-| F06：独立设备对齐假装事务成功 | 删除空条件反射的成功路径；直接调用公共事务，无法开启就停止 | [DeviceZAligner](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/DeviceZAligner/DeviceZAligner.cs) |
-| F07：围栏多基线、失败和清理记录丢失 | 一次生成收集全部基线；部分创建失败仍登记生成物；无新增物的失败尝试保留原批次；清理失败保留 ID 可重试。按钮更名“清理上次生成”，清理本身也是场景变更 | [FenceBuilderForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/AutoFance/FenceBuilderForm.cs)、[FenceGeometryBuilder](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/AutoFance/FenceGeometryBuilder.cs) |
-| F08：几何、路径、BASE0、矩阵等缺少分组 | 曲线实体、路径规划、批量干涉集、BASE0、焊钳、矩阵与组件插入补齐事务；矩阵移动失败尝试恢复源操作和位置，补偿失败报告。几何建模失败尝试清理新空容器 | [GeometryBuilder](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/LineToSolid/GeometryBuilder.cs)、[WeldPathPlanner](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/AutoPath/WeldPathPlanner.cs)、[AutoPathPlannerForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/AutoPath/AutoPathPlannerForm.cs)、[RobotBaseCheckerForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/RobotBaseChecker/RobotBaseCheckerForm.cs)、[PointService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/WeldPointMatrix/PointService.cs)、[ComponentIO](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CrossEnvIO/Core/ComponentIO.cs) |
-| F09：cojt 半复制未登记，清理误删或丢记录 | 复制到唯一暂存目录再发布；不覆盖已有目标；登记失败半复制。清理要求目录内容清单和 SHA256 一致、当前工程引用检查通过；已用于重建的批次保留，失败可重试。Agent 成功插入后保留唯一中转目录供重做 | [CojtTransfer](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CrossEnvIO/Core/CojtTransfer.cs)、[CrossEnvIOForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CrossEnvIO/CrossEnvIOForm.cs)、[ImportComponentTool](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/Tools/ImportComponentTool.cs) |
-| F10：撤销后设备偏移和矩阵缓存过期 | 对齐写入前及窗口重新激活时重读几何，工程切换要求重扫；矩阵窗口重新激活刷新数据 | [DeviceZAligner](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/DeviceZAligner/DeviceZAligner.cs)、[WeldPointMatrixForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/WeldPointMatrix/WeldPointMatrixForm.cs) |
-| F11：保存重载和磁盘修改混称场景撤销 | CATIA 保存重载默认关闭；跨环境重建默认保留当前工程历史，MCP `save_reload=true` 才显式保存/修补/重载；覆盖前备份原文件；外层事务未结束时禁止该操作 | [CatiaPartTreeForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CatiaPartTree/CatiaPartTreeForm.cs)、[CatiaPartTreeService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CatiaPartTree/Ps/CatiaPartTreeService.cs)、[CrossEnvRebuildTool](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CrossEnvIO/Core/CrossEnvRebuildTool.cs)、[ComponentIO](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/CrossEnvIO/Core/ComponentIO.cs) |
-| F12：文档和远程工具夸大撤销保障 | 23 个模块 README、总 README、Agent 和 MCP 描述明确场景/外部状态恢复边界，移除自动回滚承诺 | [模块入口](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md#四主要插件与功能简介)、[Agent](/plugins/txagent/)、[McpBridge](/plugins/mcpbridge/) |
-| F13：Python 事务关闭失败仍报告成功 | 开始失败不运行脚本；关闭失败设置执行失败和专门错误类型；只有正常关闭才报告完成的撤销分组 | [PythonHost](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/Scripting/PythonHost.cs) |
+| F01：围栏撤回可能删除既有建模资源 | 按对象 ID 清理生成物；复用容器不登记所有权；新容器和分组仅在空时删除，后加用户内容会保留 | [SceneCreationBatch](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/SRC/SceneCreationBatch.cs)、[FenceBuilderForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/AutoFance/FenceBuilderForm.cs) |
+| F02：五个写入层调用无效的事务接口 | 焊点分配、分组、CATIA 建树、结构和焊点重建统一使用真实 Start/End；部分失败结束分组并报告，需手动撤销 | [SpotWriter](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/WeldSpotAllocator/Ps/SpotWriter.cs)、[GroupWriter](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/WeldSpotGrouper/Ps/GroupWriter.cs)、[CatiaPartTreeService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CatiaPartTree/Ps/CatiaPartTreeService.cs)、[StructureIO](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CrossEnvIO/Core/StructureIO.cs)、[WeldPointIO](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CrossEnvIO/Core/WeldPointIO.cs) |
+| F03：Agent 写工具使用无效文档级事务 | C#、批处理和设备对齐改为公共场景事务，不再无事务继续执行或把空调用当成功 | [PsBridge](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/Ps/PsBridge.cs)、[BatchTools](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/Tools/BatchTools.cs)、[DeviceZAlignService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/Ps/DeviceZAlignService.cs) |
+| F04：焊钳重建先按名称删除已有机构 | 创建的关节/Link 带 `TxTools.RprrOwner=RPRR-v1`；重建仅清理已标记关节；同名未标记机构、用户关节引用工具 Link 时停止。生成、TCPF 和定义处于同一外层批次；部分失败需 Ctrl+Z | [RprrBuilder](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/WeldGunDefiner/Core/Rprrbuilder.cs)、[WeldGunService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/WeldGunDefiner/Core/WeldGunService.cs)、[WeldGunWizardForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/WeldGunDefiner/UI/WeldGunWizardForm.cs) |
+| F05：没有实际保存也报告恢复点成功 | 独立模式用 `SaveDataToFile(..., AllAttributes)` 导出唯一 `.psz`，存在且非空才报告成功；连接模式指向平台版本管理 | [StudySnapshot](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/SRC/StudySnapshot.cs)、[PsAgentHost](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/Core/Harness/PsAgentHost.cs) |
+| F06：独立设备对齐假装事务成功 | 删除空条件反射的成功路径；直接调用公共事务，无法开启就停止 | [DeviceZAligner](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/DeviceZAligner/DeviceZAligner.cs) |
+| F07：围栏多基线、失败和清理记录丢失 | 一次生成收集全部基线；部分创建失败仍登记生成物；无新增物的失败尝试保留原批次；清理失败保留 ID 可重试。按钮更名“清理上次生成”，清理本身也是场景变更 | [FenceBuilderForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/AutoFance/FenceBuilderForm.cs)、[FenceGeometryBuilder](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/AutoFance/FenceGeometryBuilder.cs) |
+| F08：几何、路径、BASE0、矩阵等缺少分组 | 曲线实体、路径规划、批量干涉集、BASE0、焊钳、矩阵与组件插入补齐事务；矩阵移动失败尝试恢复源操作和位置，补偿失败报告。几何建模失败尝试清理新空容器 | [GeometryBuilder](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/LineToSolid/GeometryBuilder.cs)、[WeldPathPlanner](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/AutoPath/WeldPathPlanner.cs)、[AutoPathPlannerForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/AutoPath/AutoPathPlannerForm.cs)、[RobotBaseCheckerForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/RobotBaseChecker/RobotBaseCheckerForm.cs)、[PointService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/WeldPointMatrix/PointService.cs)、[ComponentIO](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CrossEnvIO/Core/ComponentIO.cs) |
+| F09：cojt 半复制未登记，清理误删或丢记录 | 复制到唯一暂存目录再发布；不覆盖已有目标；登记失败半复制。清理要求目录内容清单和 SHA256 一致、当前工程引用检查通过；已用于重建的批次保留，失败可重试。Agent 成功插入后保留唯一中转目录供重做 | [CojtTransfer](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CrossEnvIO/Core/CojtTransfer.cs)、[CrossEnvIOForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CrossEnvIO/CrossEnvIOForm.cs)、[ImportComponentTool](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/Tools/ImportComponentTool.cs) |
+| F10：撤销后设备偏移和矩阵缓存过期 | 对齐写入前及窗口重新激活时重读几何，工程切换要求重扫；矩阵窗口重新激活刷新数据 | [DeviceZAligner](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/DeviceZAligner/DeviceZAligner.cs)、[WeldPointMatrixForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/WeldPointMatrix/WeldPointMatrixForm.cs) |
+| F11：保存重载和磁盘修改混称场景撤销 | CATIA 保存重载默认关闭；跨环境重建默认保留当前工程历史，MCP `save_reload=true` 才显式保存/修补/重载；覆盖前备份原文件；外层事务未结束时禁止该操作 | [CatiaPartTreeForm](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CatiaPartTree/CatiaPartTreeForm.cs)、[CatiaPartTreeService](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CatiaPartTree/Ps/CatiaPartTreeService.cs)、[CrossEnvRebuildTool](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CrossEnvIO/Core/CrossEnvRebuildTool.cs)、[ComponentIO](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CrossEnvIO/Core/ComponentIO.cs) |
+| F12：文档和远程工具夸大撤销保障 | 23 个模块 README、总 README、Agent 和 MCP 描述明确场景/外部状态恢复边界，移除自动回滚承诺 | [模块入口](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md#四主要插件与功能简介)、[Agent](/plugins/txagent/)、[McpBridge](/plugins/mcpbridge/) |
+| F13：Python 事务关闭失败仍报告成功 | 开始失败不运行脚本；关闭失败设置执行失败和专门错误类型；只有正常关闭才报告完成的撤销分组 | [PythonHost](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/Scripting/PythonHost.cs) |
 
 旧版焊钳没有所有权标记，工具不会自动接管。请先在 PS 原生命令中核对旧机构并处理名称冲突，再生成新机构；不要通过批量加标记绕过检查。
 
@@ -48,17 +47,14 @@ SDK 的 `TxUndoTransactionManager` 提供无参 `StartTransaction()`、`EndTrans
 
 ## 已完成验证
 
-- 新增 [UndoSafety 回归](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Tests/UndoSafety/Program.cs)：17 项通过，覆盖嵌套配对、开始/结束失败、切换工程后返回失败文档、线程及关闭顺序、围栏多层容器和用户内容保护、失败重试、快照结果、半复制、内容变化、引用保护和目标不覆盖。
-- 既有 [WeldAnnotatorDisplay 回归](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Tests/WeldAnnotatorDisplay/Program.cs)：17 项通过，核对显示状态和事务恢复边界。
+- 新增 UndoSafety 回归：17 项通过，覆盖嵌套配对、开始/结束失败、切换工程后返回失败文档、线程及关闭顺序、围栏多层容器和用户内容保护、失败重试、快照结果、半复制、内容变化、引用保护和目标不覆盖。
+- 既有 WeldAnnotatorDisplay 回归：17 项通过，核对显示状态和事务恢复边界。
 - Release 构建通过，主插件、MCP 桥和 JT 解码器产物生成；14 份嵌入配方资源校验通过。现有编译警告保留。
 - 这些测试编译实际公共实现并使用 SDK 替身，不能替代真实 Process Simulate 的撤销栈验收。
 
 在仓库根目录运行：
 
-```powershell
-powershell -ExecutionPolicy Bypass -File Tests\UndoSafety\Run-Regression.ps1
-powershell -ExecutionPolicy Bypass -File Tests\WeldAnnotatorDisplay\Run-Regression.ps1
-```
+独立测试的入口和输出位置见构建文档。
 
 ## 真实宿主验收清单
 
@@ -73,4 +69,4 @@ powershell -ExecutionPolicy Bypass -File Tests\WeldAnnotatorDisplay\Run-Regressi
 7. cojt：锁定源文件制造半复制、目标已存在、复制后编辑文件、插入/重建后清理、导入 Undo/Redo；核对源和既有目标不变，依赖文件仍可用。
 8. 保存重载：默认路径应保留当前工程历史；显式启用时核对原文件备份可恢复。CATIA、Excel、配置、录制和游戏按各自恢复方式单独验收。
 
-本轮尚未完成上述真实 PS/CATIA/Excel 宿主操作验收。
+上线前应完成上述目标 PS/CATIA/Excel 宿主验收。

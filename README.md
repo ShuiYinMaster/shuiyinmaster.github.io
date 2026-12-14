@@ -10,7 +10,7 @@ Hugo 静态站，保留 GitHub Pages 部署，无外部主题、Node 或在线�
 
 - `content/project.md`：项目介绍。
 - `content/guides/`：安装、注册、撤销与恢复。
-- `content/plugins/`：23 个模块的完整说明。
+- `content/plugins/`：28 个模块的完整说明。
 - `content/posts/`：保留原有笔记和链接。
 - `data/modules.json`：模块名、源目录、站内地址、分类和摘要。
 - `static/css/redesign.css`：布局、配色、移动端和深色模式。
@@ -21,7 +21,7 @@ Hugo 静态站，保留 GitHub Pages 部署，无外部主题、Node 或在线�
 
 `WeldAnnotator` 已根据使用说明整理为独立图文教程，在 `data/modules.json` 中标记 `"manual": true`。同步时保留此类页面，直接维护对应的 `content/plugins/` 文件及 `static/images/` 图片，不会被 README 导入覆盖。
 
-`data/modules.json` 决定同步范围，新增模块需添加条目，并更新首页的模块数量文案。同步日期应按实际同步时间维护。
+`data/modules.json` 决定同步范围，新增模块需添加条目，首页和插件库自动统计页面数。脚本读取已提交的文件，默认使用 HEAD，也可以在仓库路径后指定 origin/main 或提交号。intro 字段可为模块补充版本说明或操作摘要。
 
 ## 部署与评论
 
@@ -31,4 +31,4 @@ giscus / twikoo 配置保留。仅在填写有效 giscus repoId 和 categoryId �
 
 ## 本次改造
 
-工程图纸风格首页、六类任务入口、TxAgent 配方示例、23 个模块的站内文档、组合搜索筛选、文档侧栏和本页目录。原有开发笔记、关于页、RSS、标签与三个旧插件地址均保留。主项目链接统一为 ShuiYinMaster/PDPS_TxTools。
+工程图纸风格首页、六类任务入口、TxAgent 配方示例、28 个模块的站内文档、组合搜索筛选、文档侧栏和本页目录。原有开发笔记、关于页、RSS、标签与三个旧插件地址均保留。主项目链接统一为 ShuiYinMaster/PDPS_TxTools。

@@ -3,9 +3,9 @@ title: "WeldGunDefiner"
 summary: "X 枪运动学、TCPF、姿态与焊钳定义"
 category: "机器人与路径"
 module: "WeldGunDefiner"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/WeldGunDefiner/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/WeldGunDefiner/README.md"
 ---
 
 Create X-type weld-gun links, joints, poses and drive relationships through a Process Simulate kinematics wizard.
@@ -14,7 +14,7 @@ Create X-type weld-gun links, joints, poses and drive relationships through a Pr
 
 ## 命令
 
-- `.快速创建 / X枪运动学`
+- `X 枪运动学`
 
 ## 向导流程
 
@@ -48,14 +48,13 @@ Create X-type weld-gun links, joints, poses and drive relationships through a Pr
 - `Core/PsSdkHelper.cs`：PS SDK 对象、Frame、Joint 和 Link 辅助。
 - `Math/GunMechanism.cs`：几何和机构计算。
 
-## 2026-10-07 更新与源码核对
+## 界面与构建
 
 运动学向导接入 `PickAwareTxForm`，TCP 对象框接入 `PickFocus`。各步骤拾取中按 Esc 保留已有选择并退出；机构参数、关节和驱动公式生成逻辑沿用现有实现。
 
-本模块随 `TxTools.csproj` 构建。环境、注册方式和本次完整更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
+本模块随 `TxTools.csproj` 构建。环境与注册方式见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)。
 
-公共拾取实现位于 `SRC/PickFocus.cs` 和 `SRC/PickAwareTxForm.cs`；回归工程为 `Tests/PickFocus/PickFocus.csproj`。测试使用 SDK 控件替身和真实 WinForms 焦点/键盘消息，仍需在 PS 内确认实际拾取效果。
-
+公共拾取实现位于 `SRC/PickFocus.cs` 和 `SRC/PickAwareTxForm.cs`；焦点回归位于独立测试目录。测试使用 SDK 控件替身和真实 WinForms 焦点/键盘消息，仍需在 PS 内确认实际拾取效果。
 
 ## 撤销与恢复（2026-10-07）
 

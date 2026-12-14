@@ -1,35 +1,58 @@
 ---
 title: "ExportByColor"
-summary: "按颜色拆分几何，导出 CGR 与网格"
+summary: "直出 CATIA 3DXML 装配，或按颜色导出 CGR 和网格"
 category: "跨环境与交付"
 module: "ExportByColor"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/ExportByColor/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/ExportByColor/README.md"
 ---
 
-Export Process Simulate resources to CATIA CGR or mesh formats, with color grouping and coordinate-origin options.
+Export Process Simulate resources to CATIA-compatible 3DXML, CGR or mesh formats, with color grouping and coordinate-origin options.
 
-按当前 PS 场景中的可见资源导出 CATIA 可用的 CGR 或网格文件，并提供颜色、合并和坐标选项。
+按当前 PS 场景中的可见资源导出 CATIA 可用的 3DXML 装配、CGR 或网格文件，并提供颜色、合并和坐标选项。
 
 ## 命令
 
-- `.布局/资源导出至CATIA`
+- `TxTools → 模型导出`
+
+## 导出模式
+
+界面分「3DXML / CGR」和「网格」两个页签，同一批次只执行选定的一条路线。
+
+| 页签 | 模式 | 产物与后端 |
+| --- | --- | --- |
+| 3DXML / CGR | 直出 3DXML | 单个 `.3dxml` 装配，内部为编码后的零件表示 |
+| 3DXML / CGR | 直出 3DXML（线面选择） | 从 PS 场景写入带面域和边线选择记录的 CFV3 表示 |
+| 3DXML / CGR | 资源 JT → 3DXML（简化树与线面） | 自动解析所选资源的 JT 或 COJT，保留简化树和线面选择记录 |
+| 3DXML / CGR | PS 三角面 → CGR → CATIA | PS 原生三角网格编码为 CFV2 CGR |
+| 3DXML / CGR | PS 线面压缩 → CGR → CATIA | PS 网格按线面压缩后写出 CGR |
+| 3DXML / CGR | JT → CGR → CATIA | 直读 JT 三角网格写出 CGR |
+| 3DXML / CGR | JT 线面压缩 → CGR → CATIA | JT 网格按线面压缩写出 CGR |
+| 网格 | STL + RGB 清单 | 二进制 STL 及配套颜色清单 |
+| 网格 | OBJ + MTL 材质 | OBJ 及 MTL 材质文件 |
+| 网格 | PLY（面颜色） | 逐面颜色的 PLY |
+| 网格 | FBX 二进制 / FBX ASCII | 供 Blender 等外部工具读取 |
+
+「内外圆柱重建」勾选后，所选路线改用线面编码，并对可安全识别的圆柱执行重建。
 
 ## 功能
 
-- 将选定/可见资源按显示颜色生成 CGR 并导出到 CATIA。
+- 将选定/可见资源按显示颜色生成 CGR 或 3DXML 并导出到 CATIA。
 - 支持 STL、OBJ、PLY、FBX 等网格格式导出。
 - 可设置导出坐标原点、合并策略、边线显示和输出目录。
-- CGR 导出包含面方向、颜色、模板及紧凑写出逻辑，适合大批量布局资源。
-- 提供直接 JT → CGR → CATIA 模式，以及试用的内外圆柱重建模式；重建参数写入 CGR 原生圆柱/圆边属性，不生成附属 CATPart 或参考轴线。
+- CGR 导出包含面方向、颜色、字段生成的 CFV2 容器及紧凑写出逻辑，适合大批量布局资源。
+- PS 三角面导出在已适配的 2402 原生库中读取面组材质，直出 3DXML 和 CGR 均保留逐面颜色。完全透明的面以不透明模型灰显示，部分透明的面在 Compact 和线面编码中保留透明度。无法对应原生网格时，使用 SDK 颜色并记录回退数量。
+- PS 线面压缩按三角面邻接校正绕序。闭合壳体按有符号体积判定外侧，开放壳体优先按同一几何内的遮挡判定外侧。独立平面和绕序校正后仍有背侧外露的不透明面保留双面显示。
+- 提供 JT → CGR → CATIA 路线。内外圆柱重建可与 PS、JT 的 CGR 路线组合，启用后使用支持圆柱面和圆边测量属性的线面编码。
 - 网格导出提供通用网格写出和 FBX 专用写出路径。
+- 零件/滑橇外观及其设备形式通过关联零件的实体表示读取三角面：按需临时显示并加载实体级（Detailed），应用完整外观位置变换后导出，再恢复原加载级别及显示状态；JT 模式也自动使用该策略。接口依据、限制与回归方法见 [外观三角面获取与导出](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/ExportByColor/APPEARANCE-EXPORT.md)。
 
 ## 基本用法
 
-1. 启动 `.布局/资源导出至CATIA`。
+1. 启动 `模型导出`。
 2. 在资源列表中确认可见对象和导出范围。
-3. 选择 CGR 或网格格式，设置坐标、合并和边线选项。
+3. 勾选导出路线或网格格式，按需拾取参考坐标。导出页、路线、格式、圆柱重建、无层级导出和合并选项按 Windows 用户保存。
 4. 指定输出目录并执行导出，查看日志中的成功/失败统计。
 
 ## 注意事项
@@ -40,41 +63,87 @@ Export Process Simulate resources to CATIA CGR or mesh formats, with color group
 
 ## 相关文档
 
-- [ExportByColor 技术审查](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/ExportByColor/TECHNICAL_REVIEW.md)
-- [JT → CGR 内外圆柱重建与回归记录](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Tests/JtCgr/ROUND-HOLES.md)
+- [PS 网格编码与线程边界](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/docs/build.md)
 
-## 2026-10-12：直接 JT 转换与 R54 圆柱重建
+## 3DXML 直出装配
 
-资源的 JT 路径及放置矩阵在 PS 主线程取得；独立 C# 解码器、圆柱识别、网格重建和 CGR 写出在有界工作线程执行，CATIA 插入在 STA 线程完成。选择多个资源时可并行转码；几何转换无需 PS 网格采集，也不依赖 Python。
+「直出 3DXML」将编码后的零件表示写入单个 `.3dxml` 包。按 PS 场景的父子关系构建装配，从加载后的资源中读取子资源和各自几何。
 
-生产版本为 `CGR-20261012-R54-constrained-cylinder-refinement`。圆柱重建支持完整源开口环、跨 Shape 精确端面连接、倒角连接及非平面裁剪端口。孔壁圆弧显示弦高目标为 0.002 mm，仍受源拟合精度与 Float32 坐标限制；裁剪端口不伪装成平面圆边。
+- 「无层级导出」默认关闭。启用后，3DXML 和 CGR 路线将导出资源直接放到目标装配根节点，省略资源在 PS 中的外部父级。3DXML 保留资源内部的零件结构。
+- 按 PS 对象身份区分同名资源。几何归到所属零件或设备，纯几何节点保留在表示内。若一个装配同时有自身几何和子资源，会把自身几何写入该装配下的单独表示节点。
+- 导出期间只在内存中累积装配节点和零件清单，`Complete` 时统一写出包结构；中途取消不会留下半个包。
+- 输出采用原子替换：先写同目录临时文件，完成后用 `File.Replace`（目标已存在）或 `File.Move`（首次写出）落盘。取消或异常时不会留下半成品 `.3dxml`。
+- 编码链路接受 `CancellationToken`，关闭导出窗口会取消当前批次；已落盘的文件和已插入 CATIA 的组件保留。
+- 「直出 3DXML（线面选择）」使用 CGR 线面编码生成 CFV3，保留面域和边线选择记录。圆柱重建开关固定在路线列表下方。
 
-相交圆柱的穿孔壁面采用联合圆柱/平面约束细分，孔口和邻接端面共用顶点；原生圆柱属性保持原拟合参数，不用完整圆筒遮盖横向孔。曲面内部对角线须通过几何绕向检查。补充按原壁面拓扑处理混色圆柱，保留逐面 RGBA；不能证明约束、接缝正确、完全透明或超过工作量限制的候选整体保留原几何，不留下部分属性组。
+### 从 PS 资源的 JT 导出 3DXML
 
-正式源码已编译到 `E:\ProcessSimulatePlugin\Process Simulate\bin`，最终 DLL 的 9156 完整 JT 转换及 CATIA 插入通过：2562 段圆柱（1725 内孔、837 外圆柱），较 R53 增加 8 段，旧版 2554 段源参数均保留。原 15 段穿孔基础圆柱中 11 段完成细分，4 段因原始拓扑或连接保护保留源壁面。六组几何回归与三组实际片区回归通过；本轮未做 CGR 独立回读。CGR 显示网格及测量属性不等同于 CATPart BRep，捕捉中心轴线的效果由用户在 CATIA 中验收。
+在 PS 中拾取资源或勾选「导出所有可见资源」，选择「资源 JT → 3DXML（简化树与线面）」并指定输出文件。该路线沿用 JT → CGR 的资源路径解析、建模状态检查和放置坐标。每个资源保留其 PS 父级，资源内部使用 JT 自带的简化装配树。外观资源及无法直读的 JT 资源使用 PS 原生几何回退。
+
+- 将 `3DShape` 表示分支、`cgr编号_ReferenceRep` 和无零件标识的 `Mesh_编号` 归入所属零件。重复名称仍保留各自的装配实例。每个有几何的零件输出一份 `.3DRep`，无需写中间 CGR。
+- 与 CGR 共用面域及边界编码。CFV3 的 `Skeleton` 存放面与边线图元，`SurfacicReps` 保留面域、边线选择记录及其关联。坐标换算为毫米，JT 实例变换应用到顶点。同一文件包含混合单位时报告错误。
+- 勾选「内外圆柱重建」可为识别出的圆柱面和完整圆边写入拟合参数。测量精度取决于 JT 的采样密度、拟合误差和 CATIA 的测量方式。
+
+## 网格处理
+
+PS 网格压缩和圆柱识别可独立选择；SDK 采集在宿主线程完成，纯网格处理在后台执行。
+
+## 编码边界
+
+连续线面每块最多 65,535 个顶点，Compact 使用 40,960 顶点策略；编码前检查索引范围，Legacy 多块拾取偏移按块累积。更大的模型通过内部拆块处理。
+
+## 块大小保护
+
+编码器对块大小设置边界保护；加载和拾取兼容性仍需在目标 CATIA 版本验收。
+
+## 进度与线程
+
+PS 大网格处理按阶段报告采集、加载级别恢复与后台编码进度；SDK 和 CATIA 调用保持各自线程约束。
+
+## PS 圆柱重建
+
+PS 三角网格可执行圆柱拟合和连续面域压缩。写出前按已重建圆柱壁的朝向约束相邻网格，并对其余面应用线面压缩的朝向和双面显示规则。不同源几何身份保持隔离，不能安全重建的区域保留源网格。拟合结果不是完整 CAD 特征历史。
+
+## JT 批次隔离
+
+EquipmentPrototype 和没有独立 JT 的组件继续展开到实际资源，按对象身份去重并保留实例放置。JT 直读使用独立工作进程、有界并发与超时，保留已解码的 RGB、透明度和源几何。镜像资源放置会同步修正三角面绕序。
+
+找不到 JT、COJT 主文件存在歧义或解码器明确报告不支持源文件时，按资源回退到 Process Simulate 的原生三角网格，并使用同一参考坐标和 CGR 设置。回退读取 PS 可访问的几何和颜色，结果可能与 JT 文件内的细节层级或透明度不同。两条路线都失败时记录各自原因，批次继续处理其他资源。批次启动前检查 JT 工作进程和解码器是否齐全，启动、超时和转换错误记录到导出日志。部署时随插件保留同一构建的 `JtDirectCs` 目录及其全部文件。
+
+导出过程中关闭窗口会取消当前批次、终止 JT 转换子进程并释放 PS 拾取。已完成的文件和已插入 CATIA 的组件保留。正在执行的 PS SDK 或 CATIA COM 调用返回后停止后续操作。
+
+## JT 圆柱重建
+
+JT 圆柱重建保留源面颜色、透明度及裁剪边界。普通圆柱按弦高自适应细分；复杂相交区域限制搜索和网格预算，失败时保留源网格。
 
 ## 主要文件
 
 - `ExportByColorCmd.cs`、`ExportByColorForm.cs`：命令与界面。
 - `ExportByColorService.cs`：资源收集与导出编排。
+- `ThreeDXmlWriter.cs`：3DXML 装配写出（层级归并、零件清单、原子落盘）。
 - `CgrWriter.cs`、`CgrCompact95.cs`：CGR 写出。
 - `RoundHoleCgrRefinement.cs`：相交圆柱的约束细分、材质保留和工作量保护。
 - `MeshExport.cs`、`FbxExport.cs`：网格和 FBX 写出。
 
-## 2026-10-07 更新与源码核对
+## 界面与构建
 
-导出窗口接入 `PickAwareTxForm`，导出原点对象框接入 `PickFocus`。资源列表和原点拾取可用 Esc 退出并保留已选值；CGR、网格与 JT 解码逻辑未在本次修改。
+导出窗口接入 `PickAwareTxForm`，导出原点对象框接入 `PickFocus`。资源列表和原点拾取可用 Esc 退出并保留已选值。
 
-本模块随 `TxTools.csproj` 构建。环境、注册方式和本次完整更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
+本模块随 `TxTools.csproj` 构建。环境与注册方式见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)。
 
-公共拾取实现位于 `SRC/PickFocus.cs` 和 `SRC/PickAwareTxForm.cs`；回归工程为 `Tests/PickFocus/PickFocus.csproj`。测试使用 SDK 控件替身和真实 WinForms 焦点/键盘消息，仍需在 PS 内确认实际拾取效果。
+公共拾取实现位于 `SRC/PickFocus.cs` 和 `SRC/PickAwareTxForm.cs`；焦点回归位于独立测试目录。测试使用 SDK 控件替身和真实 WinForms 焦点/键盘消息，仍需在 PS 内确认实际拾取效果。
 
 ## JT 解码器构建依赖
 
-`JtDirectCs/Worker.csproj` 编译已有 JTReader 源码，依赖 `JtDirectCs/Dependencies/SharpCompress.dll` 及配套的 `System.*.dll`、`Microsoft.Bcl.AsyncInterfaces.dll`。这些二进制按仓库规则不提交；首次构建需先准备对应依赖，版本声明可参考 `JtDirectCs/Vendor/JTReader.csproj`，许可证见解码器目录的说明文件。
+直读覆盖小端 JT 8.0、8.1、8.2、9.0、9.1、9.4、9.5、10.0、10.1、10.2 和 10.6 中已支持的三角网格布局。Range LOD 按文件声明顺序选取首个包含受支持三角网格段的表示。资源内部的正交镜像实例会同步修正三角面绕序。仅含点、线或精确 B-rep 的文件没有可供此路线写入 CGR 的三角网格。JT 10 的量化坐标和非正交变换仍可能需要 PS 原生网格回退。
 
-主项目会联动构建解码器，并将它及依赖复制到输出目录的 `JtDirectCs/`。本次修正 `OutputPath` / `OutDir` 覆盖时对子项目的传递，保持解码器先生成在自身的 `bin/Release/`，再按既有规则复制。
+JT 直读优先使用三角网格中存储的颜色。三角形的三个角颜色相同时保留源色，其余使用三角形重心插值生成 CGR 单一面色。缺少网格 RGB 或 Alpha 时使用 JT 材质的对应通道。PS 原生网格回退优先读取 SDK 可提供的图元颜色。
 
+JT 解码与网格读取按实际文件长度校验数据。转换规模受运行时集合容量和可用内存约束。单个 CGR 内按编码器的顶点容量拆块。
+
+`JtDirectCs/Worker.csproj` 编译已有 JTReader 源码，依赖 `$(TxToolsJtDependenciesDir)SharpCompress.dll` 及配套的 `System.*.dll`、`Microsoft.Bcl.AsyncInterfaces.dll`。这些二进制按仓库规则不提交；首次构建需先准备对应依赖，版本声明可参考 `JtDirectCs/Vendor/JTReader.csproj`，许可证见解码器目录的说明文件。
+
+主项目会联动构建解码器，并将它及依赖复制到输出目录的 `JtDirectCs/`。`OutputPath` / `OutDir` 的覆盖不改变解码器独立输出目录；解码器先生成在外部 `build/bin/JtDecoder/Release/`，再复制到主项目输出。
 
 ## 撤销与恢复（2026-10-07）
 

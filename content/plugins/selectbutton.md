@@ -3,9 +3,9 @@ title: "SelectButton"
 summary: "快捷选点与资源目录导航"
 category: "运行与界面"
 module: "SelectButton"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/SelectButton/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/SelectButton/README.md"
 ---
 
 Select weld points, via points or continuous locations from selected operations, and open resource directories in Process Simulate.
@@ -14,10 +14,10 @@ Select weld points, via points or continuous locations from selected operations,
 
 ## 命令
 
-- `.选中所有焊点`
-- `.选中所有过渡点`
-- `.选中所有连续点`
-- `.打开资源所在目录`
+- `选焊点`
+- `选过渡点`
+- `选连续点`
+- `打开资源目录`
 
 ## 选点规则
 
@@ -30,7 +30,7 @@ Select weld points, via points or continuous locations from selected operations,
 
 1. 在 PS 操作树、路径编辑器或视口中选中操作/操作组。
 2. 点击对应的选点命令，插件会遍历后代并更新选择集。
-3. 使用“打开资源所在目录”时，先选中 Component、Part、Tool 等资源；插件会用资源文件所在路径调用 Windows Explorer。
+3. 使用“打开资源目录”时，先选中 Component、Part、Tool 等资源；插件会用资源文件所在路径调用 Windows Explorer。
 
 ## 注意事项
 
@@ -43,12 +43,9 @@ Select weld points, via points or continuous locations from selected operations,
 - `SelectPointsCmds.cs`：三类点位收集、去重和选择集写入。
 - `OpenResourceFolderCmd.cs`：资源路径解析和 Explorer 调用。
 
-## 2026-10-07 更新与源码核对
+## 界面与构建
 
-核对焊点、过渡点、连续点和资源目录四类快捷命令。本次该模块业务源码未修改；选点命令按当前所选操作范围递归收集并去重。
-
-本模块随 `TxTools.csproj` 构建。环境、注册方式和本次完整更新日志见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
-
+本模块随 `TxTools.csproj` 构建。环境与注册方式见 [项目 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)。
 
 ## 撤销与恢复（2026-10-07）
 

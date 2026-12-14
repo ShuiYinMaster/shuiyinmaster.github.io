@@ -1,15 +1,20 @@
 ---
-title: "快速开始：安装与注册"
-date: 2026-11-08
-summary: "从环境准备到第一个插件命令"
+title: "快速开始与安装注册"
+date: 2026-12-14
+summary: "下载离线安装包，或从源码构建并手动注册命令。"
 ---
-## 环境准备
 
-需要 Process Simulate 2402、本机 PS SDK、.NET Framework 4.8 与 Visual Studio / MSBuild。插件实际输出为 x64；CATIA、JT 解码器、WebView2 和 Python 按使用的功能准备。其他 PS 版本尚未全面验证。
+Windows 上的 Process Simulate 2402 使用 .NET Framework 4.8 和 x64 插件。使用 eMServer 的工程请查看 [Process Designer 2402 导入指南](/plugins/processdesigner/)。仿真助手、连杆运动学和机器人竞技场的界面需要 WebView2 Runtime。
 
-## 构建与部署
+## 离线安装包
 
+1. 从 [GitHub Releases](https://github.com/ShuiYinMaster/PDPS_TxTools/releases/latest) 下载 `TxToolsInstaller.zip`。发行页同时提供 SHA-256 校验文件。
+2. 完整解压并保留 `TxToolsInstaller.exe` 同目录下的 `offline` 文件夹。
+3. 关闭目标 Tecnomatix 应用，运行 `TxToolsInstaller.exe`，选择安装目录并执行部署。
 
+各发行版包含的命令与修复见对应发行说明。Process Designer 的 eMServer 环境和手动注册步骤见 [导入插件说明](/plugins/processdesigner/#注册)。
+
+## 源码构建与手动注册
 
 
 1. 克隆仓库，打开解决方案或主项目，并还原 `packages.config` 中的 NuGet 依赖。
@@ -20,22 +25,20 @@ summary: "从环境准备到第一个插件命令"
    ```
 
 2. 将 `ProcessSimulateDllDir` 配置为本机 PS 的 `eMPower` SDK 目录，检查 CATIA COM 引用及 JT 解码器依赖。
-3. 使用 `Release / AnyCPU` 构建。**AnyCPU 是配置名称，主插件实际目标为 x64。** 当前工程默认直接输出到 G 盘安装目录，建议先构建到独立目录。
+3. 使用 `Release / AnyCPU` 构建。**AnyCPU 是配置名称，主插件实际目标为 x64。** 默认输出到仓库外的 `TxTools.Local/build/bin/TxTools/<Configuration>/`。
 
-   在 VS Developer PowerShell 中运行，按本机路径修改 `$psSdk`：
+   在 VS Developer PowerShell 中运行下面的命令。构建脚本需要 `rtk`，请将 `$psSdk` 改为本机 SDK 路径。
 
    ```powershell
    $psSdk = 'G:\Program Files\Tecnomatix_2402\eMPower'
-   $buildOut = Join-Path (Get-Location) 'artifacts\release'
-   MSBuild.exe TxTools.csproj /t:Build /p:Configuration=Release "/p:ProcessSimulateDllDir=$psSdk" "/p:OutputPath=$buildOut/" "/p:OutDir=$buildOut/"
+   rtk proxy powershell -NoProfile -ExecutionPolicy Bypass -File tools/Build.ps1 -Configuration Release -SdkDirectory $psSdk
    ```
 
 4. 将主 DLL、依赖及资源部署到 `<Tecnomatix 安装目录>\eMPower\DotNetCommands\TxTools\`。保留构建生成的相对目录结构。
 5. 运行 `eMPower\CommandReg.exe`，Assembly 选择 `TxTools.dll`，勾选需要的 `TxButtonCommand` 类和 **Process Simulate** 产品，选择或创建注册 XML，然后点击 **Register**。
 6. 启动或重启 PS，通过 **Customize** 把已注册命令加入工具栏。
 
-卸载命令时，在 CommandReg 中选择同一注册 XML，点击 **Unregister**。完整构建回归入口见 [配方与启动验证说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/main/Agent/maintenance/recipe-controls-tests/README.md)。
-
+卸载命令时，在 CommandReg 中选择同一注册 XML，点击 **Unregister**。构建参数和独立测试入口见 [构建与目录布局](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/main/docs/build.md)。
 
 ## 第一次使用
 

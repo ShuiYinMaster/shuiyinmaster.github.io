@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1240" height="530" viewBox="0 0 1240 530" role="img" aria-labelledby="title desc">
   <title id="title">TxTools 功能地图</title>
-  <desc id="desc">六类工程任务：机器人与路径、焊点与工艺、几何与布局、跨环境与交付、AI 与工程配方、运行与界面。全部 23 个模块的链接见 README 插件索引。</desc>
+  <desc id="desc">六类工程任务：机器人与路径、焊点与工艺、几何与布局、跨环境与交付、AI 与工程配方、运行与界面。完整目录见插件文档。</desc>
   <rect width="1240" height="530" rx="18" fill="#f6f8fb"/>
   <g font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, Arial, sans-serif">
     <text x="34" y="47" font-size="24" font-weight="700" fill="#17324d">从工程任务出发，找到对应工具</text>

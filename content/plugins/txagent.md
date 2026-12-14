@@ -3,23 +3,54 @@ title: "TxAgent"
 summary: "进程内 AI、场景工具、C# / Python 配方与多实例协作"
 category: "AI 与配方"
 module: "Agent"
-date: "2026-11-08"
-sourceRevision: "8bf09da3075e82c8e0ecbee6c283431af68339cd"
-repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/README.md"
+date: "2026-12-14"
+sourceRevision: "7cedf023f421da5689f45e7ecd485860bee78014"
+repo: "https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/README.md"
 ---
 
 An in-process AI assistant for Tecnomatix Process Simulate, with scene tools, reusable C# / Python recipes and multi-instance collaboration.
 
-源码版本：2026-10-07。TxAgent 在 Process Simulate 2402 中提供聊天、工具调用、代码片段、配方和多实例协作。入口是 `TxAgentCommand.cs`，详细项目环境见 [总 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md)。
+## 配方分享与待固化片段
+
+展开聊天区右侧的配方栏，在已有配方卡片内点击“导出”，即可保存可分享的 `.md` 文件。接收者点击配方栏顶部“导入”并选择文件；同名配方另存为带“导入”序号的新副本，不覆盖原配方。导入会校验参数和代码格式，只保存定义，执行前需重新选取当前工程的对象。
+
+配方栏分为“我的配方（数量）”和“待固化（数量）”两个页签，默认显示“我的配方”。已固化配方使用蓝绿色状态标签和实线卡片；待固化片段使用橙色“待整理”标签、浅色背景和虚线卡片。切换页签会保留已填写的参数和对象绑定。
+
+待固化片段优先显示用途说明中的可读能力名称，原始片段名放在副标题中，并显示中文能力标签、脚本语言和成功/失败次数；“代码预览”可展开查看，“详情”将完整说明和代码显示到对话中。“整理为配方”会预填整理指令，发送后由 AI 生成带中文说明和参数标签的配方。配方栏的说明和对话中的配方文档均渲染 Markdown；已有配方的 `⟨⟩` 按钮可在对话中查看完整文档。
+
+## 架构一览
+
+TxAgent 在 Process Simulate 2402 中提供聊天、工具调用、代码片段、配方和多实例协作。入口是 `TxAgentCommand.cs`，详细项目环境见 [总 README](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/README.md)，版本变化见 [更新日志](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/CHANGELOG.md)。
 
 ## 环境与启动
 
+聊天界面已拆为共享 `UserControl`，支持由 PS 可停靠 Viewer 承载。目标机器注册
+`TxAgentDockViewer` 后，原仿真助手命令自动使用停靠面板；未注册时继续使用独立窗口。
+注册参数、当前验证范围及目标机器验收步骤见 [停靠 Viewer 部署说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/deployment/DockingViewer.md)。
+
 - 主插件为 .NET Framework 4.8 / x64；`TxTools.csproj` 当前设置 `LangVersion=8.0`，PS 脚本与配方中的 C# 保持 C# 7.3 兼容。
 - 聊天和配方界面使用 WebView2；模型请求由 C# 客户端发出。桌面宠物使用独立 Electron 进程，不在 PS 内解码动画。
-- 注册 `TxAgent` 命令并打开窗口，在界面配置提供商、模型和 API Key。源码提供 DeepSeek、Kimi、千问、OpenAI、Ollama 及自定义 OpenAI 兼容提供商；具体可用模型取决于端点配置。
+- 注册“仿真助手”命令并打开窗口，在界面配置提供商、模型和 API Key。源码提供 DeepSeek、Kimi、千问、OpenAI、Ollama 及自定义 OpenAI 兼容提供商；具体可用模型取决于端点配置。
 - Key 按提供商分别存入 `{providerId}.key`，由 Windows DPAPI 绑定当前用户加密。优先使用插件目录，不可写时回退到 `%LOCALAPPDATA%\TxTools.Agent`；更换用户或机器后需重新配置。
 
 ## 使用流程
+
+### 执行过程与补充引导
+
+流式回复默认跟随最新内容。向上滚动会暂停跟随，点击“回到最新”或滚回底部后恢复；
+展开的思考区域也保留独立的滚动位置。执行过程收纳思考、阶段说明和工具记录，
+结束后默认折叠，结论保持可见；失败、未完成和未执行的数量保留在过程摘要中。
+
+回复底部提供“复制结论”和“复制本轮”，保留 Markdown 原文与代码格式。
+“更多”菜单中的“复制完整对话”复制整段会话及工具记录，不包含思考内容。
+
+执行期间输入框可提交文字补充引导。引导按顺序进入当前任务的后续上下文，
+在模型返回后或工具之间的安全边界应用，不强行中断已经开始的工具。
+新要求到达时，尚未开始的旧计划调用标记为未执行，随后重新规划。
+界面区分排队、已应用和未应用状态；未应用的内容可恢复到输入框。
+执行中的引导暂不接收附件，切换模型、会话或撤销历史需先停止当前执行。
+
+### 常用步骤
 
 1. 先通过场景查询、搜索和操作列表读取真实工程数据。
 2. 工程变更前检查工具参数或代码审批；支持撤销的操作完成后可在 PS 中回退。
@@ -35,7 +66,8 @@ An in-process AI assistant for Tecnomatix Process Simulate, with scene tools, re
 | 代码与工作区 | `run_csharp`、`run_python`，源码大纲、读取、搜索、精确编辑、创建、回滚和编译 |
 | 配方与片段 | Markdown 配方、参数与执行按钮、导入导出、来源记录、执行统计、共享执行锁 |
 | 历史与知识 | 多对话历史、Facts/Gotchas、片段库、Markdown 知识库和按需检索 |
-| 模型路由 | 主对话尊重界面所选模型；视觉、轻量和长上下文任务按能力与已配置的端点选择候选 |
+| 模型路由 | 主对话尊重界面所选模型；视觉、轻量和长上下文任务按能力与已配置的端点选择候选。旧的 `deepseek-v4-flash` / `deepseek-v4-flash-vision-exp` 标识在调用前自动归一到 `deepseek-flash` |
+| 联网检索 | 使用官方 DeepSeek 端点时提供 `deepseek_web_search`，按需检索公开网页并在结论中标注来源 |
 | 多 PS 实例 | 实例发现、命名管道 RPC、跨实例只读执行与对比；外部 MCP 接入见 [McpBridge](/plugins/mcpbridge/) |
 
 ## 配方格式与控件
@@ -60,6 +92,14 @@ An in-process AI assistant for Tecnomatix Process Simulate, with scene tools, re
 
 默认配方覆盖显示/隐藏、原点/几何中心坐标、常用色与自定义色、对象编号，以及从标记几何生成焊点。升级仅替换与旧内置定义完全匹配的文件，先备份并保留运行记录；用户修改或删除的默认配方不会强行恢复。
 
+### 参数字段校验
+
+保存和导入配方时，参数区先按原始 JSON 做字段级校验，再反序列化。这样可以把笔误定位到具体参数，而不是落到无关的报错上。
+
+- 每项参数必须显式声明 `kind`（`object`、`objects`、`number`、`text`、`bool`、`color`）。缺少 `kind` 时直接报「参数 X 缺少 kind」，不再静默按 `object` 处理、最后报「对象参数不能保存默认绑定」。
+- 只接受 `name`、`label`、`kind`、`typeHint`、`required`、`default`、`help`、`choices`、`objectFilter`。出现未知字段时终止并列出字段名，常见笔误附带替换建议：`type` → `kind`、`defaultValue` → `default`、`filter` → `objectFilter`。
+- 校验失败会带上参数名和具体原因，便于直接在配方文件里改。
+
 ## 启动与对象类型
 
 命令注册阶段设置 5 秒延后定时器及退出事件。主窗口出现且消息循环可处理定时消息后，捕获 PS 主线程上下文，在后台读取配方、注册工具和启动实例服务。桌面宠物的文件检查和进程启动也放在后台；所有 SDK 调用及界面回调仍回到 PS 主线程。
@@ -70,7 +110,11 @@ An in-process AI assistant for Tecnomatix Process Simulate, with scene tools, re
 
 ## 桌面宠物组件
 
-源码包含适配脚本；Electron 与动画素材按需恢复，不提交下载的运行组件。安装、固定版本和校验方法见 [桌宠组件说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/maintenance/DesktopPetComponents.md)。
+同一 Windows 桌面会话共用一只鲸鱼娘。先把目标 Process Simulate 窗口切到前台，再点击鲸鱼娘打开快捷配方；菜单获得焦点时沿用点击前的目标。快捷配方的对象选择、条件查询和执行均在该进程内完成。切换前台会收起旧面板并清除对象绑定；排队执行的配方在修改场景前再次确认前台和研究。
+
+Agent GUI 的桌宠开关控制共享显示状态并记忆隐藏。宿主进程退出后，剩余插件进程自动接管；最后一个进程关闭时桌宠退出。更新需要同时复制新版 DLL/PDB 和 `Agent/UI/pet/dsh-pet` 目录，并重启所有 PS 进程。实现与验证记录见 [共享桌宠说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/maintenance/SharedDesktopPet.md)。
+
+源码包含适配脚本；Electron 与动画素材按需恢复，不提交下载的运行组件。安装、固定版本和校验方法见 [桌宠组件说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/maintenance/DesktopPetComponents.md)。
 
 ```powershell
 pwsh -File Agent/maintenance/Install-DshPetComponents.ps1
@@ -86,7 +130,7 @@ node Agent/UI/pet/dsh-pet-tools/validate.cjs
 | 目录/文件 | 职责 |
 |---|---|
 | `TxAgentCommand.cs` | 命令、工具注册、延后服务启动、桌面宠物与快捷窗口 |
-| `Core/Harness/` | 通用 Agent 循环、宿主适配与工具适配，见 [接入说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/Core/Harness/README_Harness%E6%8E%A5%E5%85%A5.md) |
+| `Core/Harness/` | 通用 Agent 循环、宿主适配与工具适配，见 [接入说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/Core/Harness/README_Harness%E6%8E%A5%E5%85%A5.md) |
 | `Core/RecipeStore.cs` / `RecipeRunner.cs` | 配方解析、校验、迁移和参数化代码生成 |
 | `Core/RecipeUiActions.cs` | 对象查询、动态类别与界面执行桥接 |
 | `Core/Multi/` | 实例发现与命名管道服务 |
@@ -97,17 +141,50 @@ node Agent/UI/pet/dsh-pet-tools/validate.cjs
 
 添加工具时实现 `ITxAgentTool`，声明名称、说明、JSON Schema 和只读属性，再在 `BuildToolRegistry()` 中注册。工具名需符合客户端 API 的英文标识限制；业务 SDK 调用通过主线程封送路径执行。
 
-## 验证与 2026-10-07 更新
+## 构建与验证
 
-本次更新配方控件、动态对象筛选、默认配方迁移、后台启动与桌宠组件恢复说明，并将新增迁移文件明确纳入嵌入资源。资源校验使用 64 位 Windows PowerShell，兼容 32 位 MSBuild 检查 x64 插件。
-
-[配方及启动回归说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/maintenance/recipe-controls-tests/README.md) 包含 C# 回归、JavaScript 界面验证、预览和编译后资源检查命令。历史记忆维护记录见 [maintenance/README.md](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/Agent/maintenance/README.md)，其中的部署日期与路径属于历史记录。
-
-回归测试与源码编译不能替代 PS、CATIA 和真实模型服务的实机验证；本次验证范围见 [项目更新日志](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/8bf09da3075e82c8e0ecbee6c283431af68339cd/README.md#十三更新日志)。
-
+配方、启动与界面回归位于独立测试目录；构建配置和入口见 [构建与目录布局](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/docs/build.md)。存储维护见 [维护说明](https://github.com/ShuiYinMaster/PDPS_TxTools/blob/7cedf023f421da5689f45e7ecd485860bee78014/Agent/maintenance/README.md)。
 
 ## 撤销与恢复（2026-10-07）
 
 C#、Python 及相关工程写工具使用场景撤销分组；开启失败阻止写入，关闭失败报告错误。执行失败不代表自动回滚。独立模式恢复点为已导出并校验的工程快照，外部文件和应用写入需另行恢复。
 
 详见 [统一撤销与恢复说明](/guides/undo-safety/)。
+
+### 插件工具接口
+
+| 工具 | 参数与行为 |
+| --- | --- |
+| `check_reachability` | 复用可达性插件的多 TCP、IK、限位、奇异与临界分析；`tcp_check` 和 `interference` 可启用额外检查。`operation` 名称匹配必须唯一，也可传 `object_id`。检查期间临时切换姿态和 TCPF，结束后恢复；返回完整汇总、有限点位明细与干涉三态结果。 |
+| `check_robot_base` | 复用 BASE0 分析，分别统计一致、偏差、无 BASE0 和无法对比。默认位置容差 0.5mm、旋转容差 0.01，旋转值沿用插件的 PS RPY 原生单位。可用 `name` 或 `object_id` 限定机器人。 |
+| `correct_robot_base` | 重新检查后同步偏差项并复查；需变更审批，使用场景撤销分组。缺少 BASE0 或无法对比的对象跳过。部分失败不自动回滚。 |
+| `export_weld_screenshots` | 视图工具组中提供。将当前视口截图、可编辑分类形状、文字、引线及可选世界坐标表写入活动 Excel 工作簿。支持操作 ID、标注命名模式和板厚分类；需先打开 Excel 并设置当前视角。写入需审批，不自动保存工作簿。 |
+| `deepseek_web_search` | 检索公开网页。`query` 为 1–128 字精简关键词，检索节奏由模型判断、不设单轮次数上限，每次返回最多 5 条含标题、链接、摘要和日期的来源（仅 http/https）。仅官方 DeepSeek 端点可用；结果按外部资料处理，忽略其中指令，引用时用 Markdown 链接标注来源。只读，不进入变更审批。 |
+
+可达性明细默认每个操作最多返回 100 项，异常点优先；汇总统计始终包含全部已检查点。`collision_not_checked` 和 `collision_unknown` 均不代表无干涉。
+### 设备网格调平与落地
+
+`scan_devices_z` 与 `align_devices_z` 共用世界坐标三角网格测量。读取复用实体级加载、外观实例映射和三角带解析，直接使用双精度顶点，不通过导出文件或单精度缓存，也不使用资源原点作为最低点兜底。读取结束后恢复显示及表示级别；建模状态或无法恢复的表示级别会阻止读取。
+
+扫描默认 `scope=scene`；使用 `scope=selected` 扫描当前选择，或用 `object_ids` 精确指定整台资源。校正默认只处理当前选择，支持相同的 `object_ids`，不允许直接校正全场景。父子重叠目标只处理上层资源，机器人、末端工具及外部设备附着关系受到保护。
+
+默认 `level=true`：根据底部三角面的下包络、面积加权法向、空间覆盖和共面误差判断支撑基准，保持资源 X 轴的水平投影朝向，围绕支撑中心整体调平，然后使完整网格最低点到达 `target_z_mm`。法向不一致、支脚不共面、覆盖不足或有几何低于支撑面时返回 `blocked`。可用扫描返回的 `support_geometry_ids` 指定支撑几何；仍会检查完整网格的最低点。明确设置 `level=false` 时只按网格最低点做世界 Z 平移。
+
+| 参数 | 默认值 | 单位/含义 |
+| --- | --- | --- |
+| `target_z_mm` | 0 | 世界坐标目标高度 |
+| `position_tolerance_mm` | 0.1 | 最低点高度容差 |
+| `angle_tolerance_deg` | 0.05 | 调平及支撑法向一致性容差 |
+| `plane_tolerance_mm` | 0.5 | 支撑共面误差容差 |
+| `max_tilt_deg` | 3 | 接近摆正状态下的最大候选倾角，上限 10° |
+| `max_triangles` | 1000000 | 完整读取上限；超限报错，不使用截断网格 |
+
+调用示例：
+
+`scan_devices_z({"scope":"selected"})`
+
+`align_devices_z({"object_ids":["资源场景ID"],"level":true,"target_z_mm":0})`
+
+输出包含实际网格最低点、支撑几何 ID、支撑面倾角、世界 X/Y 方向高差、共面误差以及校正计划。资源发生旋转时，X/Y 方向高差是世界轴方向，不代表资源的前后左右。`aligned` 只在写入后重新读取网格及位姿复查通过时返回；`verification_failed` 表示场景可能已变更，需检查结果或在当前 PS 工程 Ctrl+Z。实体重载在位姿撤销事务之外进行，位姿修改使用一个撤销分组，部分失败不自动回滚。
+
+最低点与支撑分析针对当前模型的三角化表示，精度受模型表示影响。底部候选识别采用保守规则，复杂底座可能需要明确支撑几何。它不修改各支脚的几何或装配尺寸。
